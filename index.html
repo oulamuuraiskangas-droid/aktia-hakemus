@@ -35,15 +35,15 @@ p{margin:0 0 1em;max-width:66ch}a{color:inherit;text-underline-offset:3px}small{
 <style>
 .dark{background:var(--deep);color:#fff}
 textarea{field-sizing:content;width:100%;min-height:215px;font:inherit;padding:16px;border:0;border-radius:4px;background:#fff;color:#1a1817;resize:vertical}
-.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}button{font:600 16px "Libre Franklin",Arial,sans-serif;min-height:44px;padding:8px 18px;border:2px solid #fff;border-radius:4px;background:none;color:#fff;cursor:pointer}button.p{background:#0aff73;border-color:#0aff73;color:#000}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}[hidden]{display:none!important}button{font:600 16px "Libre Franklin",Arial,sans-serif;min-height:44px;padding:8px 18px;border:2px solid #fff;border-radius:4px;background:none;color:#fff;cursor:pointer}button.p{background:#0aff73;border-color:#0aff73;color:#000}
 #out{list-style:none;margin:0;padding:0}#out li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #ffffff40}#out .bad{background:#fff;color:#b00020;font-weight:600;padding-inline:12px}
 #verdict{font-size:22px;font-weight:800;line-height:1.25}
 .dark :focus-visible{outline-color:#0aff73}
 </style>
 <section class="band dark"><div class="in"><h2>Yritä huijata tarkistinta</h2>
-<p>Tekoäly voi kirjoittaa sujuvasti väärän luvun. Muuta lukua, vaihda kaksi lukua keskenään tai kirjoita ”nousi”, vaikka luku laski. Tarkistus päivittyy heti, kun kirjoitat.</p>
+<p>Tekoäly voi kirjoittaa sujuvasti väärän luvun. Muuta lukua, vaihda kaksi lukua keskenään tai kirjoita ”nousi”, vaikka luku laski. Tarkistin kertoo, mikä ei täsmää.</p>
 <div class="two"><div><label for="txt"><b>Tiivistelmä</b></label><textarea id="txt" spellcheck="false" style="margin-top:8px"></textarea>
-<div class="btns"><button class="p" id="err">Arvo virhe puolestani</button><button id="reset">Palauta alkuperäinen</button></div><p id="note" aria-live="polite" style="margin:12px 0 0"></p></div>
+<div class="btns"><button class="p" id="go">Tarkista teksti</button><button id="err">Näytä esimerkkivirhe</button><button id="reset">Palauta alkuperäinen</button></div><p id="note" aria-live="polite" style="margin:12px 0 0"></p></div>
 <div aria-live="polite"><p id="verdict"></p><ul id="out"></ul></div></div>
 <p style="margin:28px 0 0">Tarkistin tuntee luvut, yksiköt ja tavallisimmat suuntasanat, mutta ei syitä. Jos teksti selittää muutoksen väärin, se menee läpi. Siksi viimeisen lukukerran tekee ihminen.</p>
 </div></section>
@@ -85,7 +85,7 @@ ol.s li{background:var(--soft);padding:20px}ol.s li.k{background:#0aff73;color:#
 {
 const $=i=>document.getElementById(i),f1=n=>n.toFixed(1).replace('.',','),r1=n=>Math.round(n*10)/10;
 const NUM=/(?<![\w,./])\d+(?:[ \u00a0]\d{3})*(?:,\d+)?(?![\w/])/g;
-let D,saved=null;
+let D;
 const row=(name,cls,from,to,max,label)=>{const e=document.createElement('div');e.className='w '+cls;const a=document.createElement('span'),t=document.createElement('i'),b=document.createElement('b'),v=document.createElement('span');a.textContent=name;v.textContent=label;b.style.left=Math.min(from,to)/max*100+'%';b.style.width=Math.abs(to-from)/max*100+'%';t.append(b);e.append(a,t,v);return e};
 function fall(){const p=D.figures.find(f=>f.kind==='profit'),steps=D.figures.filter(f=>f.kind==='income'||f.kind==='cost').map(f=>[f.name,r1(f.kind==='income'?f.now-f.prev:f.prev-f.now)]);
  const rest=r1(p.now-p.prev-steps.reduce((s,x)=>s+x[1],0));if(rest)steps.push(['Muut erät',rest]);
@@ -112,19 +112,20 @@ function check(){const cs=claims($('txt').value),bad=cs.filter(c=>c.err).length,
  for(const g of groups)if(g.f&&!g.c.some(c=>c.dir)){g.no=1;nodir++}
  $('out').replaceChildren(...groups.map(g=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),e=g.c.filter(c=>c.err);a.textContent=g.f?g.f.name:'Tunnusluku puuttuu';b.textContent=e.length?e.map(c=>c.err).join('; '):(g.no?'suunta? · ':'')+g.c.map(c=>c.s).join(' · ');b.style.textAlign='right';if(e.length)li.className='bad';li.append(a,b);return li}));
  $('verdict').textContent=!cs.length?'Tekstissä ei ole tarkistettavaa.':bad?`Pysäytetty: ${bad} ${bad>1?'virhettä':'virhe'}`:nodir?`Läpi, mutta ${nodir} kohdassa en tunnistanut suuntaa`:'Läpi: luvut, yksiköt ja suunnat täsmäävät'}
-$('txt').addEventListener('input',check);
-$('reset').addEventListener('click',()=>{$('txt').value=D.summary;$('note').textContent='';check()});
+const own=()=>$('txt').value!==D.summary&&$('txt').value!==mine;
 let last=-1,mine='';
-$('err').addEventListener('click',()=>{const own=$('txt').value!==D.summary&&$('txt').value!==mine,t=own?$('txt').value:D.summary,cs=claims(t).filter(c=>c.f&&!c.err&&(!c.dir||FLIP[c.s.toLowerCase()])),words=cs.filter(c=>c.dir),nums=cs.filter(c=>!c.dir);if(!cs.length)return;
+$('txt').addEventListener('input',()=>{$('note').textContent='';check();$('err').hidden=own()});
+$('txt').addEventListener('focus',()=>{if(mine&&$('txt').value===mine){$('txt').value=D.summary;mine='';check();$('note').textContent='Esimerkkivirhe poistettu. Nyt voit muokata tekstiä itse.'}});
+$('go').addEventListener('click',()=>{check();$('note').textContent='Tarkistettu. '+$('verdict').textContent+'.';if(innerWidth<760)$('verdict').scrollIntoView({block:'start'})});
+$('reset').addEventListener('click',()=>{$('txt').value=D.summary;$('note').textContent='';$('err').hidden=false;check()});
+$('err').addEventListener('click',()=>{const t=D.summary,cs=claims(t).filter(c=>c.f&&!c.err&&(!c.dir||FLIP[c.s.toLowerCase()])),words=cs.filter(c=>c.dir),nums=cs.filter(c=>!c.dir);if(!cs.length)return;
  let c;do{const l=words.length&&Math.random()<.4?words:nums;c=l[Math.floor(Math.random()*l.length)]}while(c.i===last&&cs.length>1);last=c.i;let v;
  if(c.dir)v=FLIP[c.s.toLowerCase()];else{const o=D.figures.flatMap(f=>[f.now,f.prev]).filter(x=>x!==c.want);v=f1(Math.random()<.5?o[Math.floor(Math.random()*o.length)]:r1(c.want*(1.05+Math.random()*.3)+.1))}
- mine=$('txt').value=t.slice(0,c.i)+v+t.slice(c.i+c.s.length);check();$('note').textContent=`Vaihdoin: ${c.f.name.toLowerCase()}, ${c.s} → ${v}.`+(own?' Oma muutoksesi jäi tekstiin.':'')});
-window.claude?.hot?.snapshot?.(()=>({t:$('txt').value}));
-window.claude?.hot?.ready?.(d=>{saved=d?.t??null;if(D&&saved!==null){$('txt').value=saved;check()}});
+ mine=$('txt').value=t.slice(0,c.i)+v+t.slice(c.i+c.s.length);check();$('note').textContent=`Esimerkki: vaihdoin kohdan ${c.f.name.toLowerCase()}, ${c.s} → ${v}.`});
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;$('head').textContent=d.headline;
  $('lead').textContent=`Vertailukelpoinen liikevoitto ${d.previous} ja ${d.period}, miljoonaa euroa. Välissä olevat palkit näyttävät, paljonko kukin erä paransi tai heikensi tulosta.`;
  const s=$('src');s.textContent='Lähde: ';if(/^https:\/\/www\.aktia\.com\//.test(d.source)){const a=document.createElement('a');a.href=d.source;a.textContent='Aktian katsaus '+d.published;s.append(a)}s.append('. Muutokset ja muut erät on laskettu katsauksen luvuista.');
  $('mode').textContent=d.mode==='auto'?`Putki päivitti luvut ${d.checked}.`:`Nykyiset luvut on poimittu tekoälyllä ja verrattu pörssitiedotteeseen ${d.checked}. Ajastettu päivitys ei ole vielä käytössä.`;
- fall();$('txt').value=saved??d.summary;check()}).catch(()=>{$('lead').textContent='Lukujen lataus ei onnistunut. Päivitä sivu.'});
+ fall();$('txt').value=d.summary;check()}).catch(()=>{$('lead').textContent='Lukujen lataus ei onnistunut. Päivitä sivu.'});
 }
 </script></body></html>
