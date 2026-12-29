@@ -32,7 +32,7 @@ losses (luottotappiot), aum (bruttomääräiset hallinnoitavat varat). Kaikki lu
 vuosineljänneksen lukuja positiivisina miljoonina euroina ja prev on sama neljännes vuotta aiemmin.
 quote: sanatarkka, enintään 200 merkin lainaus raportista, jossa molemmat luvut näkyvät.
 summary: 3-4 lyhyttä virkettä suomeksi. Käytä vain figures-kentän lukuja, yhdellä desimaalilla
-ja pilkulla; hallinnoitavat varat miljardeina. Mainitse aina ensin tunnusluvun nimi, sitten
+ja pilkulla; hallinnoitavat varat miljardeina. Kirjoita uuden luvun perään aina yksikkö, "miljoonaa euroa" tai "miljardia euroa". Mainitse aina ensin tunnusluvun nimi, sitten
 muutoksen suunta, uusi luku ja heti perään vertailuluku sulkeissa, esim. "Korkokate laski 1,0 miljoonaan euroon (2,0)".
 Käytä suunnasta vain sanoja nousi, kasvoi, laski, pieneni, heikkeni tai parani (myös monikossa) tai "pysyi ennallaan".
 Älä kirjoita muutoksia, prosentteja, päivämääriä tai muita lukuja. headline: yksi toteava otsikko ilman lukuja.
@@ -46,6 +46,17 @@ STEMS = {"profit": "liikevoit", "nii": "korkokat", "fees": "palkkiotuot", "life"
 UP = r"nous(?:i|ivat|ee|evat|sut|seet)|kasv(?:oi|oivat|aa|avat|anut|aneet)|paran(?:i|ivat|ee|evat|tui|tuivat|tunut|tuneet)|vahvistu(?:i|ivat|u|vat|nut|neet)|lisäänty(?:i|ivät|y|vät|nyt|neet)"
 DOWN = r"lask(?:i|ivat|ee|evat|enut|eneet)|heikken(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|pienen(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|vähen(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|supistu(?:i|ivat|u|vat|nut|neet)|alen(?:i|ivat|ee|evat|tui|tuivat|tunut|tuneet)|pudo(?:nnut|nneet)|puto(?:si|sivat|aa|avat)"
 DIR = re.compile(rf"\b(?:({UP})|({DOWN})|(ennallaan))\b", re.I)
+
+MIL = r"(?:miljoon(?:a|aa|an|aan|assa|asta|alla|aksi|ia|iin)|milj\.?)(?!\w)"
+MRD = r"(?:miljardi(?:a|n|in|ssa|sta|lla|ksi)?|miljardeja|mrd\.?)(?!\w)"
+
+def unit_ok(rest, unit, old):
+    """Luvun perässä pitää olla oikea yksikkö ja euro. Sulkeissa yksikön saa jättää pois."""
+    rest = rest.lstrip()
+    m = re.match(MRD if unit.startswith("mrd") else MIL, rest, re.I)
+    if not m:
+        return bool(old and (not re.match(r"[^\W\d_]|[%$£]", rest) or re.match(r"(ja|kun|vaikka|sekä|mutta)\b", rest, re.I)))
+    return not re.match(r"\s*(dollar|kruunu|punta|punna|jen|frang|usd|sek|gbp|prosent|[%$£])", rest[m.end():], re.I)
 
 class CheckError(Exception):
     pass
@@ -89,15 +100,16 @@ def check_places(s, rows):
         near = [x for x in names if x[0] < m.start()]
         gap = s[max(end, near[-1][0] if near else 0):m.start()]
         end = m.end()
-        if 2000 <= n <= 2100:
+        if 2000 <= n <= 2100 and "," not in m.group():
             continue
         old = s.rfind("(", 0, m.start()) > s.rfind(")", 0, m.start()) or re.search("aiemmin|vuosi sitten", gap, re.I)
         if not near or figs[near[-1][1]]["prev" if old else "now"] != n:
             bad.append(f"{m.group()} ({figs[near[-1][1]]['name'] if near else 'ei tunnuslukua'})")
             continue
-        unit = re.match(r"\s*(miljoon|milj\.|miljard|mrd)", s[end:], re.I)
-        if unit and bool(re.search("ard|mrd", unit[1], re.I)) != figs[near[-1][1]]["unit"].startswith("mrd"):
-            bad.append(f"{m.group()} {unit[1]}: väärä yksikkö")
+        if re.search(r"([-−–]|miinus)\s?$", s[:m.start()], re.I):
+            bad.append(f"miinus {m.group()}: väärä etumerkki")
+        elif not unit_ok(s[end:], figs[near[-1][1]]["unit"], old):
+            bad.append(f"{m.group()}{s[end:end + 15]}: väärä yksikkö")
     for m in DIR.finditer(s):
         near = [x for x in names if x[0] < m.start()]
         if not near:

@@ -98,20 +98,25 @@ const UP='nous(?:i|ivat|ee|evat|sut|seet)|kasv(?:oi|oivat|aa|avat|anut|aneet)|pa
  DOWN='lask(?:i|ivat|ee|evat|enut|eneet)|heikken(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|pienen(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|vähen(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|supistu(?:i|ivat|u|vat|nut|neet)|alen(?:i|ivat|ee|evat|tui|tuivat|tunut|tuneet)|pudo(?:nnut|nneet)|puto(?:si|sivat|aa|avat)';
 const DIR=new RegExp(`(?<!\\p{L})(?:(${UP})|(${DOWN})|(ennallaan))(?!\\p{L})`,'giu');
 const FLIP={nousi:'laski',nousivat:'laskivat',kasvoi:'laski',kasvoivat:'laskivat',parani:'heikkeni',paranivat:'heikkenivät',laski:'nousi',laskivat:'nousivat',heikkeni:'parani',heikkenivät:'paranivat',pieneni:'kasvoi',pienenivät:'kasvoivat',supistui:'kasvoi',supistuivat:'kasvoivat',väheni:'kasvoi',vähenivät:'kasvoivat'};
+const word=r=>new RegExp('^'+r+'(?![\\p{L}])','iu'),MIL=word('(?:miljoon(?:a|aa|an|aan|assa|asta|alla|aksi|ia|iin)|milj\\.?)'),MRD=word('(?:miljardi(?:a|n|in|ssa|sta|lla|ksi)?|miljardeja|mrd\\.?)');
+// Luvun perässä pitää olla oikea yksikkö ja euro. Sulkeissa yksikön saa jättää pois. Palauttaa virheen tai tyhjän.
+function unitErr(rest,f,old){const right=f.unit.startsWith('mrd')?MRD:MIL,name=f.unit.startsWith('mrd')?'miljardia':'miljoonaa',r=rest.replace(/^[\s\u00a0]+/,''),m=r.match(right);
+ if(!m){if(old&&!/^[\p{L}%$£]/u.test(r))return '';if(old&&/^(ja|kun|vaikka|sekä|mutta)(?!\p{L})/iu.test(r))return '';const w=(r.match(/^(?:[\p{L}]+|[%$£€])/u)||[])[0];return (w?`”${w}”, `:'yksikkö puuttuu, ')+'pitäisi olla '+name}
+ const c=(r.slice(m[0].length).match(/^\s*([\p{L}%$£€]+)/u)||[])[1]||'';return /^(dollar|kruunu|punta|punna|jen|frang|usd|sek|gbp|prosent|[%$£])/i.test(c)?`”${c}”, pitäisi olla euroa`:''}
 // Liittää luvut ja suuntasanat lähimpään edeltävään tunnuslukuun. Sulkeissa tai "vuotta aiemmin" = vertailukausi.
 function claims(t){const names=Object.entries(STEMS).flatMap(([id,r])=>[...t.matchAll(new RegExp(r,'gi'))].map(m=>[m.index,id])).sort((x,y)=>x[0]-y[0]),near=i=>names.filter(x=>x[0]<i).pop();
  let end=0;const nums=[...t.matchAll(NUM)].map(m=>{const n=parseFloat(m[0].replace(/[ \u00a0]/g,'').replace(',','.')),pre=t.slice(0,m.index),k=near(m.index),gap=t.slice(Math.max(end,k?k[0]:0),m.index),f=k&&D.figures.find(f=>f.id===k[1]);
-  const old=pre.lastIndexOf('(')>pre.lastIndexOf(')')||/aiemmin|vuosi sitten/i.test(gap);end=m.index+m[0].length;const u=(t.slice(end).match(/^\s*(miljoon|milj\.|miljard|mrd)/i)||[])[1],want=f&&(old?f.prev:f.now);
-  let err='';if(!f)err=m[0]+': ei selviä, mihin luku liittyy';else if(want!==n)err=`${m[0]}, pitäisi olla ${f1(want)}`;else if(u&&/ard|mrd/i.test(u)!==f.unit.startsWith('mrd'))err=`${m[0]}, väärä yksikkö`;
-  return {s:m[0],i:m.index,n,want,f,err}}).filter(c=>c.n<2000||c.n>2100);
+  const old=pre.lastIndexOf('(')>pre.lastIndexOf(')')||/aiemmin|vuosi sitten/i.test(gap);end=m.index+m[0].length;const ue=f?unitErr(t.slice(end),f,old):'',neg=/([-−–]|miinus)\s?$/i.test(pre),want=f&&(old?f.prev:f.now);
+  let err='';if(!f)err=m[0]+': ei selviä, mihin luku liittyy';else if(want!==n)err=`${m[0]}, pitäisi olla ${f1(want)}`;else if(neg)err=`miinus ${m[0]}, pitäisi olla ${f1(want)}`;else if(ue)err=`${m[0]} ${ue}`;
+  return {s:m[0],i:m.index,n,want,f,old,err}}).filter(c=>c.n<2000||c.n>2100||c.s.includes(','));
  const dirs=[...t.matchAll(DIR)].map(m=>{const k=near(m.index),f=k&&D.figures.find(f=>f.id===k[1]),d=f?r1(f.now-f.prev):0,small=f&&Math.abs(d)<=Math.abs(f.prev)*.02;
   const ok=f&&(m[1]?d>0:m[2]?d<0:small),real=d>0?'nousi':d<0?'laski':'pysyi ennallaan';
   return {s:m[0],i:m.index,dir:1,f,err:!f?m[0]+': ei selviä, mihin sana liittyy':/(^|\s)(ei|eivät)\s+(ole\s+)?$/i.test(t.slice(0,m.index))?`”ei ${m[0]}”: kieltoa en osaa tarkistaa`:ok?'':`”${m[0]}”: luku ${real}`}});
  return [...nums,...dirs].sort((x,y)=>x.i-y.i)}
 function check(){const cs=claims($('txt').value),bad=cs.filter(c=>c.err).length,groups=[];let nodir=0;for(const c of cs){const g=groups[groups.length-1];g&&g.f===c.f?g.c.push(c):groups.push({f:c.f,c:[c]})}
- for(const g of groups)if(g.f&&!g.c.some(c=>c.dir)){g.no=1;nodir++}
- $('out').replaceChildren(...groups.map(g=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),e=g.c.filter(c=>c.err);a.textContent=g.f?g.f.name:'Tunnusluku puuttuu';b.textContent=e.length?e.map(c=>c.err).join('; '):(g.no?'suunta? · ':'')+g.c.map(c=>c.s).join(' · ');b.style.textAlign='right';if(e.length)li.className='bad';li.append(a,b);return li}));
- $('verdict').textContent=!cs.length?'Tekstissä ei ole tarkistettavaa.':bad?`Pysäytetty: ${bad} ${bad>1?'virhettä':'virhe'}`:nodir?`Läpi, mutta ${nodir} kohdassa en tunnistanut suuntaa`:'Läpi: luvut, yksiköt ja suunnat täsmäävät'}
+ for(const g of groups)if(g.f){g.no=[g.c.some(c=>c.dir)?'':'suunta?',g.c.some(c=>!c.dir&&!c.old)?'':'uusi luku?'].filter(Boolean).join(' · ');if(g.no)nodir++}
+ $('out').replaceChildren(...groups.map(g=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),e=g.c.filter(c=>c.err);a.textContent=g.f?g.f.name:'Tunnusluku puuttuu';b.textContent=e.length?e.map(c=>c.err).join('; '):(g.no?g.no+' · ':'')+g.c.map(c=>c.s).join(' · ');b.style.textAlign='right';if(e.length)li.className='bad';li.append(a,b);return li}));
+ $('verdict').textContent=!cs.length?'Tekstissä ei ole tarkistettavaa.':bad?`Pysäytetty: ${bad} ${bad>1?'virhettä':'virhe'}`:nodir?`Läpi, mutta ${nodir} ${nodir>1?'kohtaa jäi':'kohta jäi'} vajaaksi`:'Läpi: luvut, yksiköt ja suunnat täsmäävät'}
 const own=()=>$('txt').value!==D.summary&&$('txt').value!==mine;
 let last=-1,mine='';
 $('txt').addEventListener('input',()=>{$('note').textContent='';check();$('err').hidden=own()});
