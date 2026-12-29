@@ -41,11 +41,11 @@ textarea{width:100%;min-height:215px;font:inherit;padding:16px;border:0;border-r
 .dark :focus-visible{outline-color:#0aff73}
 </style>
 <section class="band dark"><div class="in"><h2>Yritä huijata tarkistinta</h2>
-<p>Tekoäly voi kirjoittaa sujuvasti väärän luvun. Muuta tekstistä mitä tahansa lukua, niin näet, päästäisikö tarkistin sen läpi.</p>
+<p>Tekoäly voi kirjoittaa sujuvasti väärän luvun. Muuta tekstistä mitä tahansa lukua tai vaihda kaksi oikeaa lukua keskenään. Tarkistin vertaa jokaista lukua siihen tunnuslukuun, josta tekstissä puhutaan.</p>
 <div class="two"><div><label for="txt"><b>Tiivistelmä</b></label><textarea id="txt" spellcheck="false" style="margin-top:8px"></textarea>
 <div class="btns"><button class="p" id="err">Lisää virhe</button><button id="reset">Palauta</button></div></div>
 <div aria-live="polite"><p id="verdict"></p><ul id="out"></ul></div></div>
-<p style="margin:28px 0 0">Tarkistin ei huomaa, jos oikea luku on väärän asian kohdalla. Siksi viimeisen lukukerran tekee ihminen.</p>
+<p style="margin:28px 0 0">Tarkistin lukee vain numerot. Se ei huomaa, jos tekstissä lukee ”kasvoi”, vaikka luku laski. Siksi viimeisen lukukerran tekee ihminen.</p>
 </div></section>
 
 <style>
@@ -56,7 +56,7 @@ ol.s li{background:var(--soft);padding:20px}ol.s li.k{background:#0aff73;color:#
 <p>Sivun luvut tulevat yhdestä datatiedostosta. Python-skripti on rakennettu päivittämään sen, kun uusi katsaus ilmestyy.</p>
 <ol class="s"><li><h3>Hae</h3><p>Skripti etsii uusimman katsauksen ja lataa pdf:n.</p></li>
 <li><h3>Lue</h3><p>Claude poimii seitsemän tunnuslukua ja lainaa kohdan, josta kukin löytyi.</p></li>
-<li class="k"><h3>Tarkista</h3><p>Koodi etsii lainaukset pdf:stä. Yksikin virhe pysäyttää julkaisun.</p></li>
+<li class="k"><h3>Tarkista</h3><p>Koodi etsii lainaukset pdf:stä ja katsoo, että jokainen luku on oikeassa kohdassa. Yksikin virhe pysäyttää julkaisun.</p></li>
 <li><h3>Päivitä</h3><p>Hyväksytty data vaihtuu sivulle, ja kaavio piirtyy uudestaan.</p></li></ol>
 <p style="margin:20px 0 0"><small id="mode"></small></p></div></section>
 
@@ -93,16 +93,23 @@ function fall(){const p=D.figures.find(f=>f.kind==='profit'),steps=D.figures.fil
  c=p.prev;const out=[row(D.previous,'sum',0,p.prev,hi,f1(p.prev))];
  for(const [n,d] of steps){out.push(row(n,d<0?'down':'up',c,c+d,hi,(d<0?'−':'+')+f1(Math.abs(d))));c+=d}
  out.push(row(D.period,'sum',0,p.now,hi,f1(p.now)));$('fall').replaceChildren(...out)}
-function check(){const ok=new Map();for(const f of D.figures){ok.set(f.now,f.name+' '+D.period);if(!ok.has(f.prev))ok.set(f.prev,f.name+' '+D.previous)}
- let bad=0;const items=($('txt').value.match(NUM)||[]).map(s=>[s,parseFloat(s.replace(/[ \u00a0]/g,'').replace(',','.'))]).filter(([,n])=>n<2000||n>2100).map(([s,n])=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),hit=ok.get(n);a.textContent=s;b.textContent=hit||'Ei löydy raportin luvuista';b.style.textAlign='right';if(!hit){li.className='bad';bad++}li.append(a,b);return li});
- $('out').replaceChildren(...items);$('verdict').textContent=!items.length?'Tekstissä ei ole lukuja.':bad?`Pysäytetty: ${bad} ${bad>1?'lukua':'luku'} ei täsmää`:'Läpi: kaikki luvut löytyvät raportista'}
+const STEMS={profit:'liikevoit',nii:'korkokat',fees:'palkkiotuot',life:'henkivakuutusnet',costs:'kulu(?:t|j|i)',losses:'luottotappio',aum:'hallinnoit'};
+// Liittää jokaisen luvun lähimpään edeltävään tunnuslukuun. Sulkeissa oleva tai "vuotta aiemmin" = vertailukausi.
+function claims(t){const names=Object.entries(STEMS).flatMap(([id,r])=>[...t.matchAll(new RegExp(r,'gi'))].map(m=>[m.index,id])).sort((x,y)=>x[0]-y[0]);
+ let end=0;return [...t.matchAll(NUM)].map(m=>{const n=parseFloat(m[0].replace(/[ \u00a0]/g,'').replace(',','.')),pre=t.slice(0,m.index),near=names.filter(x=>x[0]<m.index).pop(),gap=t.slice(Math.max(end,near?near[0]:0),m.index);
+  const old=pre.lastIndexOf('(')>pre.lastIndexOf(')')||/aiemmin|vuosi sitten/i.test(gap);end=m.index+m[0].length;return {s:m[0],i:m.index,n,old,f:near&&D.figures.find(f=>f.id===near[1])}}).filter(c=>c.n<2000||c.n>2100)}
+const want=c=>c.f&&(c.old?c.f.prev:c.f.now);
+function check(){let bad=0;const cs=claims($('txt').value),items=cs.map(c=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),w=want(c),hit=c.f&&w===c.n;a.textContent=c.s;
+  b.textContent=c.f?`${c.f.name} ${c.old?D.previous:D.period}${hit?'':' on '+f1(w)}`:'Ei selviä, mihin luku liittyy';b.style.textAlign='right';if(!hit){li.className='bad';bad++}li.append(a,b);return li});
+ $('out').replaceChildren(...items);$('verdict').textContent=!items.length?'Tekstissä ei ole lukuja.':bad?`Pysäytetty: ${bad} ${bad>1?'lukua':'luku'} ei täsmää`:'Läpi: jokainen luku on oikeassa kohdassa'}
 $('txt').addEventListener('input',check);
 $('reset').addEventListener('click',()=>{$('txt').value=D.summary;check()});
 let last=-1;
-$('err').addEventListener('click',()=>{const t=D.summary,ok=new Set(D.figures.flatMap(f=>[f.now,f.prev])),hits=[...t.matchAll(NUM)].filter(m=>m[0].includes(','));if(!hits.length)return;
- let i;do{i=Math.floor(Math.random()*hits.length)}while(i===last&&hits.length>1);last=i;
- const m=hits[i],n=parseFloat(m[0].replace(/[ \u00a0]/g,'').replace(',','.'));let w;do{w=r1(n*(1.05+Math.random()*.3)+.1)}while(ok.has(w));
- $('txt').value=t.slice(0,m.index)+f1(w)+t.slice(m.index+m[0].length);check()});
+$('err').addEventListener('click',()=>{const t=D.summary,cs=claims(t).filter(want);if(!cs.length)return;
+ let i;do{i=Math.floor(Math.random()*cs.length)}while(i===last&&cs.length>1);last=i;
+ const c=cs[i],w=want(c),others=D.figures.flatMap(f=>[f.now,f.prev]).filter(v=>v!==w);
+ const v=Math.random()<.5?others[Math.floor(Math.random()*others.length)]:r1(w*(1.05+Math.random()*.3)+.1);
+ $('txt').value=t.slice(0,c.i)+f1(v)+t.slice(c.i+c.s.length);check()});
 window.claude?.hot?.snapshot?.(()=>({t:$('txt').value}));
 window.claude?.hot?.ready?.(d=>{saved=d?.t??null;if(D&&saved!==null){$('txt').value=saved;check()}});
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;$('head').textContent=d.headline;

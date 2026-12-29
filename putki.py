@@ -32,10 +32,15 @@ losses (luottotappiot), aum (bruttomääräiset hallinnoitavat varat). Kaikki lu
 vuosineljänneksen lukuja positiivisina miljoonina euroina ja prev on sama neljännes vuotta aiemmin.
 quote: sanatarkka, enintään 200 merkin lainaus raportista, jossa molemmat luvut näkyvät.
 summary: 3-4 lyhyttä virkettä suomeksi. Käytä vain figures-kentän lukuja, yhdellä desimaalilla
-ja pilkulla; hallinnoitavat varat miljardeina. headline: yksi toteava otsikko ilman lukuja.
+ja pilkulla; hallinnoitavat varat miljardeina. Mainitse aina ensin tunnusluvun nimi, sitten
+sen uusi luku ja heti perään vertailuluku sulkeissa, esim. "Korkokate oli 1,0 miljoonaa euroa (2,0)".
+Älä kirjoita muutoksia, prosentteja, päivämääriä tai muita lukuja. headline: yksi toteava otsikko ilman lukuja.
 
 """
 NUM = re.compile(r"(?<![\w,./])\d+(?:[ \u00a0]\d{3})*(?:,\d+)?(?![\w/])")
+
+STEMS = {"profit": "liikevoit", "nii": "korkokat", "fees": "palkkiotuot", "life": "henkivakuutusnet",
+         "costs": "kulu(?:t|j|i)", "losses": "luottotappio", "aum": "hallinnoit"}
 
 class CheckError(Exception):
     pass
@@ -69,6 +74,23 @@ def squash(s):
 def numbers(s):
     return [float(re.sub(r"[ \u00a0]", "", n).replace(",", ".")) for n in NUM.findall(s)]
 
+def check_places(s, rows):
+    """Jokaisen luvun pitää kuulua lähimpään edeltävään tunnuslukuun; sulkeissa on vertailukausi."""
+    figs = {r["id"]: r for r in rows}
+    names = sorted((m.start(), i) for i, p in STEMS.items() for m in re.finditer(p, s, re.I))
+    end, bad = 0, []
+    for m in NUM.finditer(s):
+        n = numbers(m.group())[0]
+        near = [x for x in names if x[0] < m.start()]
+        gap = s[max(end, near[-1][0] if near else 0):m.start()]
+        end = m.end()
+        if 2000 <= n <= 2100:
+            continue
+        old = s.rfind("(", 0, m.start()) > s.rfind(")", 0, m.start()) or re.search("aiemmin|vuosi sitten", gap, re.I)
+        if not near or figs[near[-1][1]]["prev" if old else "now"] != n:
+            bad.append(f"{m.group()} ({figs[near[-1][1]]['name'] if near else 'ei tunnuslukua'})")
+    return bad
+
 def verify(ans, text):
     """Palauttaa sivun datan tai nostaa CheckErrorin."""
     figs = {f["id"]: f for f in ans["figures"]}
@@ -89,10 +111,9 @@ def verify(ans, text):
         if i == "aum":
             now, prev, unit = round(now / 1000, 1), round(prev / 1000, 1), "mrd. €"
         rows.append({"id": i, "name": NAMES[i], "kind": kind, "unit": unit, "now": now, "prev": prev})
-    ok = {v for r in rows for v in (r["now"], r["prev"])}
-    bad = [n for n in numbers(ans["summary"] + " " + ans["headline"]) if n not in ok and not 2000 <= n <= 2100]
+    bad = check_places(ans["summary"], rows) + check_places(ans["headline"], rows)
     if bad:
-        raise CheckError(f"Tiivistelmässä lukuja, joita ei ole datassa: {bad}")
+        raise CheckError("Luku väärässä kohdassa: " + ", ".join(bad))
     return {k: ans[k] for k in ("period", "previous", "published", "headline", "summary")} | {"figures": rows}
 
 def main(argv=None, ask=ask_claude):
@@ -105,10 +126,14 @@ def main(argv=None, ask=ask_claude):
     if old.get("source") == url and not a.force:
         print("Ei uutta raporttia."); return 0
     text = pdf_text(get(url).content)
-    try:
-        data = verify(ask(text), text)
-    except (CheckError, KeyError, ValueError, TypeError) as e:
-        print("TARKISTUS EPÄONNISTUI, sivua ei päivitetty:", e, file=sys.stderr); return 1
+    for yritys in range(1, 4):   # tekoäly saa kolme yritystä, tarkistus on joka kerta sama
+        try:
+            data = verify(ask(text), text)
+            break
+        except (CheckError, KeyError, ValueError, TypeError) as e:
+            print(f"Yritys {yritys}: tarkistus epäonnistui: {e}", file=sys.stderr)
+    else:
+        print("Sivua ei päivitetty.", file=sys.stderr); return 1
     t = datetime.date.today()
     data |= {"source": url, "checked": f"{t.day}.{t.month}.{t.year}", "mode": "auto"}
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", "utf-8")
