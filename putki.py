@@ -33,7 +33,8 @@ vuosineljänneksen lukuja positiivisina miljoonina euroina ja prev on sama nelj�
 quote: sanatarkka, enintään 200 merkin lainaus raportista, jossa molemmat luvut näkyvät.
 summary: 3-4 lyhyttä virkettä suomeksi. Käytä vain figures-kentän lukuja, yhdellä desimaalilla
 ja pilkulla; hallinnoitavat varat miljardeina. Mainitse aina ensin tunnusluvun nimi, sitten
-sen uusi luku ja heti perään vertailuluku sulkeissa, esim. "Korkokate oli 1,0 miljoonaa euroa (2,0)".
+muutoksen suunta, uusi luku ja heti perään vertailuluku sulkeissa, esim. "Korkokate laski 1,0 miljoonaan euroon (2,0)".
+Käytä suunnasta vain sanoja nousi, kasvoi, laski, pieneni, heikkeni tai parani (myös monikossa) tai "pysyi ennallaan".
 Älä kirjoita muutoksia, prosentteja, päivämääriä tai muita lukuja. headline: yksi toteava otsikko ilman lukuja.
 
 """
@@ -41,6 +42,11 @@ NUM = re.compile(r"(?<![\w,./])\d+(?:[ \u00a0]\d{3})*(?:,\d+)?(?![\w/])")
 
 STEMS = {"profit": "liikevoit", "nii": "korkokat", "fees": "palkkiotuot", "life": "henkivakuutusnet",
          "costs": "kulu(?:t|j|i)", "losses": "luottotappio", "aum": "hallinnoit"}
+
+UP = r"nousi(?:vat)?|kasvoi(?:vat)?|parani(?:vat)?|vahvistui(?:vat)?|lisääntyi(?:vät)?"
+DOWN = (r"laski(?:vat)?|heikkeni(?:vät)?|pieneni(?:vät)?|väheni(?:vät)?|supistui(?:vat)?"
+        r"|aleni(?:vat)?|putosi(?:vat)?")
+DIR = re.compile(rf"\b(?:({UP})|({DOWN})|(ennallaan))\b", re.I)
 
 class CheckError(Exception):
     pass
@@ -75,7 +81,7 @@ def numbers(s):
     return [float(re.sub(r"[ \u00a0]", "", n).replace(",", ".")) for n in NUM.findall(s)]
 
 def check_places(s, rows):
-    """Jokaisen luvun pitää kuulua lähimpään edeltävään tunnuslukuun; sulkeissa on vertailukausi."""
+    """Luvun, yksikön ja suunnan pitää sopia lähimpään edeltävään tunnuslukuun; sulkeissa on vertailukausi."""
     figs = {r["id"]: r for r in rows}
     names = sorted((m.start(), i) for i, p in STEMS.items() for m in re.finditer(p, s, re.I))
     end, bad = 0, []
@@ -89,6 +95,18 @@ def check_places(s, rows):
         old = s.rfind("(", 0, m.start()) > s.rfind(")", 0, m.start()) or re.search("aiemmin|vuosi sitten", gap, re.I)
         if not near or figs[near[-1][1]]["prev" if old else "now"] != n:
             bad.append(f"{m.group()} ({figs[near[-1][1]]['name'] if near else 'ei tunnuslukua'})")
+            continue
+        unit = re.match(r"\s*(miljoon|milj\.|miljard|mrd)", s[end:], re.I)
+        if unit and bool(re.search("ard|mrd", unit[1], re.I)) != figs[near[-1][1]]["unit"].startswith("mrd"):
+            bad.append(f"{m.group()} {unit[1]}: väärä yksikkö")
+    for m in DIR.finditer(s):
+        near = [x for x in names if x[0] < m.start()]
+        if not near:
+            bad.append(f"{m.group()} (ei tunnuslukua)"); continue
+        f = figs[near[-1][1]]
+        d = round(f["now"] - f["prev"], 1)
+        if not (d > 0 if m[1] else d < 0 if m[2] else abs(d) <= abs(f["prev"]) * 0.02):
+            bad.append(f"{m.group()} ({f['name']}): väärä suunta")
     return bad
 
 def verify(ans, text):
@@ -113,7 +131,7 @@ def verify(ans, text):
         rows.append({"id": i, "name": NAMES[i], "kind": kind, "unit": unit, "now": now, "prev": prev})
     bad = check_places(ans["summary"], rows) + check_places(ans["headline"], rows)
     if bad:
-        raise CheckError("Luku väärässä kohdassa: " + ", ".join(bad))
+        raise CheckError("Teksti ei vastaa lukuja: " + ", ".join(bad))
     return {k: ans[k] for k in ("period", "previous", "published", "headline", "summary")} | {"figures": rows}
 
 def main(argv=None, ask=ask_claude):
