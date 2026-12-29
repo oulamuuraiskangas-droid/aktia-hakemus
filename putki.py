@@ -43,9 +43,8 @@ NUM = re.compile(r"(?<![\w,./])\d+(?:[ \u00a0]\d{3})*(?:,\d+)?(?![\w/])")
 STEMS = {"profit": "liikevoit", "nii": "korkokat", "fees": "palkkiotuot", "life": "henkivakuutusnet",
          "costs": "kulu(?:t|j|i)", "losses": "luottotappio", "aum": "hallinnoit"}
 
-UP = r"nousi(?:vat)?|kasvoi(?:vat)?|parani(?:vat)?|vahvistui(?:vat)?|lisääntyi(?:vät)?"
-DOWN = (r"laski(?:vat)?|heikkeni(?:vät)?|pieneni(?:vät)?|väheni(?:vät)?|supistui(?:vat)?"
-        r"|aleni(?:vat)?|putosi(?:vat)?")
+UP = r"nous(?:i|ivat|ee|evat|sut|seet)|kasv(?:oi|oivat|aa|avat|anut|aneet)|paran(?:i|ivat|ee|evat|tui|tuivat|tunut|tuneet)|vahvistu(?:i|ivat|u|vat|nut|neet)|lisäänty(?:i|ivät|y|vät|nyt|neet)"
+DOWN = r"lask(?:i|ivat|ee|evat|enut|eneet)|heikken(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|pienen(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|vähen(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|supistu(?:i|ivat|u|vat|nut|neet)|alen(?:i|ivat|ee|evat|tui|tuivat|tunut|tuneet)|pudo(?:nnut|nneet)|puto(?:si|sivat|aa|avat)"
 DIR = re.compile(rf"\b(?:({UP})|({DOWN})|(ennallaan))\b", re.I)
 
 class CheckError(Exception):
@@ -104,6 +103,8 @@ def check_places(s, rows):
         if not near:
             bad.append(f"{m.group()} (ei tunnuslukua)"); continue
         f = figs[near[-1][1]]
+        if re.search(r"\b(ei|eivät)\s+(ole\s+)?$", s[:m.start()], re.I):
+            bad.append(f"ei {m.group()} ({f['name']}): kieltoa ei osata tarkistaa"); continue
         d = round(f["now"] - f["prev"], 1)
         if not (d > 0 if m[1] else d < 0 if m[2] else abs(d) <= abs(f["prev"]) * 0.02):
             bad.append(f"{m.group()} ({f['name']}): väärä suunta")

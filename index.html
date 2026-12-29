@@ -41,9 +41,9 @@ textarea{field-sizing:content;width:100%;min-height:215px;font:inherit;padding:1
 .dark :focus-visible{outline-color:#0aff73}
 </style>
 <section class="band dark"><div class="in"><h2>Yritä huijata tarkistinta</h2>
-<p>Tekoäly voi kirjoittaa sujuvasti väärän luvun. Muuta lukua, vaihda kaksi lukua keskenään tai kirjoita ”nousi”, vaikka luku laski. Tarkistin vertaa tekstiä raportin lukuihin.</p>
+<p>Tekoäly voi kirjoittaa sujuvasti väärän luvun. Muuta lukua, vaihda kaksi lukua keskenään tai kirjoita ”nousi”, vaikka luku laski. Tarkistus päivittyy heti, kun kirjoitat.</p>
 <div class="two"><div><label for="txt"><b>Tiivistelmä</b></label><textarea id="txt" spellcheck="false" style="margin-top:8px"></textarea>
-<div class="btns"><button class="p" id="err">Lisää virhe</button><button id="reset">Palauta</button></div></div>
+<div class="btns"><button class="p" id="err">Arvo virhe puolestani</button><button id="reset">Palauta alkuperäinen</button></div><p id="note" aria-live="polite" style="margin:12px 0 0"></p></div>
 <div aria-live="polite"><p id="verdict"></p><ul id="out"></ul></div></div>
 <p style="margin:28px 0 0">Tarkistin tuntee luvut, yksiköt ja tavallisimmat suuntasanat, mutta ei syitä. Jos teksti selittää muutoksen väärin, se menee läpi. Siksi viimeisen lukukerran tekee ihminen.</p>
 </div></section>
@@ -94,7 +94,8 @@ function fall(){const p=D.figures.find(f=>f.kind==='profit'),steps=D.figures.fil
  for(const [n,d] of steps){out.push(row(n,d<0?'down':'up',c,c+d,hi,(d<0?'−':'+')+f1(Math.abs(d))));c+=d}
  out.push(row(D.period,'sum',0,p.now,hi,f1(p.now)));$('fall').replaceChildren(...out)}
 const STEMS={profit:'liikevoit',nii:'korkokat',fees:'palkkiotuot',life:'henkivakuutusnet',costs:'kulu(?:t|j|i)',losses:'luottotappio',aum:'hallinnoit'};
-const UP='nousi(?:vat)?|kasvoi(?:vat)?|parani(?:vat)?|vahvistui(?:vat)?|lisääntyi(?:vät)?',DOWN='laski(?:vat)?|heikkeni(?:vät)?|pieneni(?:vät)?|väheni(?:vät)?|supistui(?:vat)?|aleni(?:vat)?|putosi(?:vat)?';
+const UP='nous(?:i|ivat|ee|evat|sut|seet)|kasv(?:oi|oivat|aa|avat|anut|aneet)|paran(?:i|ivat|ee|evat|tui|tuivat|tunut|tuneet)|vahvistu(?:i|ivat|u|vat|nut|neet)|lisäänty(?:i|ivät|y|vät|nyt|neet)',
+ DOWN='lask(?:i|ivat|ee|evat|enut|eneet)|heikken(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|pienen(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|vähen(?:i|ivät|ee|evät|tyi|tyivät|tynyt|tyneet)|supistu(?:i|ivat|u|vat|nut|neet)|alen(?:i|ivat|ee|evat|tui|tuivat|tunut|tuneet)|pudo(?:nnut|nneet)|puto(?:si|sivat|aa|avat)';
 const DIR=new RegExp(`(?<!\\p{L})(?:(${UP})|(${DOWN})|(ennallaan))(?!\\p{L})`,'giu');
 const FLIP={nousi:'laski',nousivat:'laskivat',kasvoi:'laski',kasvoivat:'laskivat',parani:'heikkeni',paranivat:'heikkenivät',laski:'nousi',laskivat:'nousivat',heikkeni:'parani',heikkenivät:'paranivat',pieneni:'kasvoi',pienenivät:'kasvoivat',supistui:'kasvoi',supistuivat:'kasvoivat',väheni:'kasvoi',vähenivät:'kasvoivat'};
 // Liittää luvut ja suuntasanat lähimpään edeltävään tunnuslukuun. Sulkeissa tai "vuotta aiemmin" = vertailukausi.
@@ -105,22 +106,23 @@ function claims(t){const names=Object.entries(STEMS).flatMap(([id,r])=>[...t.mat
   return {s:m[0],i:m.index,n,want,f,err}}).filter(c=>c.n<2000||c.n>2100);
  const dirs=[...t.matchAll(DIR)].map(m=>{const k=near(m.index),f=k&&D.figures.find(f=>f.id===k[1]),d=f?r1(f.now-f.prev):0,small=f&&Math.abs(d)<=Math.abs(f.prev)*.02;
   const ok=f&&(m[1]?d>0:m[2]?d<0:small),real=d>0?'nousi':d<0?'laski':'pysyi ennallaan';
-  return {s:m[0],i:m.index,dir:1,f,err:!f?m[0]+': ei selviä, mihin sana liittyy':ok?'':`”${m[0]}”: luku ${real}`}});
+  return {s:m[0],i:m.index,dir:1,f,err:!f?m[0]+': ei selviä, mihin sana liittyy':/(^|\s)(ei|eivät)\s+(ole\s+)?$/i.test(t.slice(0,m.index))?`”ei ${m[0]}”: kieltoa en osaa tarkistaa`:ok?'':`”${m[0]}”: luku ${real}`}});
  return [...nums,...dirs].sort((x,y)=>x.i-y.i)}
-function check(){const cs=claims($('txt').value),bad=cs.filter(c=>c.err).length,groups=[];for(const c of cs){const g=groups[groups.length-1];g&&g.f===c.f?g.c.push(c):groups.push({f:c.f,c:[c]})}
- $('out').replaceChildren(...groups.map(g=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),e=g.c.filter(c=>c.err);a.textContent=g.f?g.f.name:'Tunnusluku puuttuu';b.textContent=e.length?e.map(c=>c.err).join('; '):g.c.map(c=>c.s).join(' · ');b.style.textAlign='right';if(e.length)li.className='bad';li.append(a,b);return li}));
- $('verdict').textContent=!cs.length?'Tekstissä ei ole tarkistettavaa.':bad?`Pysäytetty: ${bad} ${bad>1?'virhettä':'virhe'}`:'Läpi: luvut, yksiköt ja suunnat täsmäävät'}
+function check(){const cs=claims($('txt').value),bad=cs.filter(c=>c.err).length,groups=[];let nodir=0;for(const c of cs){const g=groups[groups.length-1];g&&g.f===c.f?g.c.push(c):groups.push({f:c.f,c:[c]})}
+ for(const g of groups)if(g.f&&!g.c.some(c=>c.dir)){g.no=1;nodir++}
+ $('out').replaceChildren(...groups.map(g=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),e=g.c.filter(c=>c.err);a.textContent=g.f?g.f.name:'Tunnusluku puuttuu';b.textContent=e.length?e.map(c=>c.err).join('; '):(g.no?'suunta? · ':'')+g.c.map(c=>c.s).join(' · ');b.style.textAlign='right';if(e.length)li.className='bad';li.append(a,b);return li}));
+ $('verdict').textContent=!cs.length?'Tekstissä ei ole tarkistettavaa.':bad?`Pysäytetty: ${bad} ${bad>1?'virhettä':'virhe'}`:nodir?`Läpi, mutta ${nodir} kohdassa en tunnistanut suuntaa`:'Läpi: luvut, yksiköt ja suunnat täsmäävät'}
 $('txt').addEventListener('input',check);
-$('reset').addEventListener('click',()=>{$('txt').value=D.summary;check()});
-let last=-1;
-$('err').addEventListener('click',()=>{const t=D.summary,cs=claims(t).filter(c=>c.f&&(!c.dir||FLIP[c.s.toLowerCase()])),words=cs.filter(c=>c.dir),nums=cs.filter(c=>!c.dir);if(!cs.length)return;
+$('reset').addEventListener('click',()=>{$('txt').value=D.summary;$('note').textContent='';check()});
+let last=-1,mine='';
+$('err').addEventListener('click',()=>{const own=$('txt').value!==D.summary&&$('txt').value!==mine,t=own?$('txt').value:D.summary,cs=claims(t).filter(c=>c.f&&!c.err&&(!c.dir||FLIP[c.s.toLowerCase()])),words=cs.filter(c=>c.dir),nums=cs.filter(c=>!c.dir);if(!cs.length)return;
  let c;do{const l=words.length&&Math.random()<.4?words:nums;c=l[Math.floor(Math.random()*l.length)]}while(c.i===last&&cs.length>1);last=c.i;let v;
  if(c.dir)v=FLIP[c.s.toLowerCase()];else{const o=D.figures.flatMap(f=>[f.now,f.prev]).filter(x=>x!==c.want);v=f1(Math.random()<.5?o[Math.floor(Math.random()*o.length)]:r1(c.want*(1.05+Math.random()*.3)+.1))}
- $('txt').value=t.slice(0,c.i)+v+t.slice(c.i+c.s.length);check()});
+ mine=$('txt').value=t.slice(0,c.i)+v+t.slice(c.i+c.s.length);check();$('note').textContent=`Vaihdoin: ${c.f.name.toLowerCase()}, ${c.s} → ${v}.`+(own?' Oma muutoksesi jäi tekstiin.':'')});
 window.claude?.hot?.snapshot?.(()=>({t:$('txt').value}));
 window.claude?.hot?.ready?.(d=>{saved=d?.t??null;if(D&&saved!==null){$('txt').value=saved;check()}});
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;$('head').textContent=d.headline;
- $('lead').textContent=`Näin vertailukelpoinen liikevoitto muuttui: ${d.previous} ja ${d.period}, miljoonaa euroa.`;
+ $('lead').textContent=`Vertailukelpoinen liikevoitto ${d.previous} ja ${d.period}, miljoonaa euroa. Välissä olevat palkit näyttävät, paljonko kukin erä paransi tai heikensi tulosta.`;
  const s=$('src');s.textContent='Lähde: ';if(/^https:\/\/www\.aktia\.com\//.test(d.source)){const a=document.createElement('a');a.href=d.source;a.textContent='Aktian katsaus '+d.published;s.append(a)}s.append('. Muutokset ja muut erät on laskettu katsauksen luvuista.');
  $('mode').textContent=d.mode==='auto'?`Putki päivitti luvut ${d.checked}.`:`Nykyiset luvut on poimittu tekoälyllä ja verrattu pörssitiedotteeseen ${d.checked}. Ajastettu päivitys ei ole vielä käytössä.`;
  fall();$('txt').value=saved??d.summary;check()}).catch(()=>{$('lead').textContent='Lukujen lataus ei onnistunut. Päivitä sivu.'});
