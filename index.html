@@ -34,7 +34,7 @@ p{margin:0 0 1em;max-width:66ch}a{color:inherit;text-underline-offset:3px}small{
 
 <style>
 .dark{background:var(--deep);color:#fff}
-textarea{width:100%;min-height:215px;font:inherit;padding:16px;border:0;border-radius:4px;background:#fff;color:#1a1817;resize:vertical}
+textarea{field-sizing:content;width:100%;min-height:215px;font:inherit;padding:16px;border:0;border-radius:4px;background:#fff;color:#1a1817;resize:vertical}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}button{font:600 16px "Libre Franklin",Arial,sans-serif;min-height:44px;padding:8px 18px;border:2px solid #fff;border-radius:4px;background:none;color:#fff;cursor:pointer}button.p{background:#0aff73;border-color:#0aff73;color:#000}
 #out{list-style:none;margin:0;padding:0}#out li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #ffffff40}#out .bad{background:#fff;color:#b00020;font-weight:600;padding-inline:12px}
 #verdict{font-size:22px;font-weight:800;line-height:1.25}
@@ -101,7 +101,7 @@ const FLIP={nousi:'laski',nousivat:'laskivat',kasvoi:'laski',kasvoivat:'laskivat
 function claims(t){const names=Object.entries(STEMS).flatMap(([id,r])=>[...t.matchAll(new RegExp(r,'gi'))].map(m=>[m.index,id])).sort((x,y)=>x[0]-y[0]),near=i=>names.filter(x=>x[0]<i).pop();
  let end=0;const nums=[...t.matchAll(NUM)].map(m=>{const n=parseFloat(m[0].replace(/[ \u00a0]/g,'').replace(',','.')),pre=t.slice(0,m.index),k=near(m.index),gap=t.slice(Math.max(end,k?k[0]:0),m.index),f=k&&D.figures.find(f=>f.id===k[1]);
   const old=pre.lastIndexOf('(')>pre.lastIndexOf(')')||/aiemmin|vuosi sitten/i.test(gap);end=m.index+m[0].length;const u=(t.slice(end).match(/^\s*(miljoon|milj\.|miljard|mrd)/i)||[])[1],want=f&&(old?f.prev:f.now);
-  let err='';if(!f)err=m[0]+': ei selviä, mihin luku liittyy';else if(want!==n)err=`${m[0]}: ${old?D.previous:D.period} on ${f1(want)}`;else if(u&&/ard|mrd/i.test(u)!==f.unit.startsWith('mrd'))err=`${m[0]}: yksikkö on ${f.unit}`;
+  let err='';if(!f)err=m[0]+': ei selviä, mihin luku liittyy';else if(want!==n)err=`${m[0]}, pitäisi olla ${f1(want)}`;else if(u&&/ard|mrd/i.test(u)!==f.unit.startsWith('mrd'))err=`${m[0]}, väärä yksikkö`;
   return {s:m[0],i:m.index,n,want,f,err}}).filter(c=>c.n<2000||c.n>2100);
  const dirs=[...t.matchAll(DIR)].map(m=>{const k=near(m.index),f=k&&D.figures.find(f=>f.id===k[1]),d=f?r1(f.now-f.prev):0,small=f&&Math.abs(d)<=Math.abs(f.prev)*.02;
   const ok=f&&(m[1]?d>0:m[2]?d<0:small),real=d>0?'nousi':d<0?'laski':'pysyi ennallaan';
