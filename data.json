@@ -1,0 +1,19 @@
+{
+ "period": "Q3/2026",
+ "previous": "Q3/2025",
+ "published": "30.10.2026",
+ "checked": "29.12.2026",
+ "mode": "manual",
+ "source": "https://www.aktia.com/sites/aktia-corp-v2/files/2026-10/Aktia_Pankki_Oyj_Osavuosikatsaus_1-9_2026_0.pdf",
+ "headline": "Kulut ja henkivakuutus painoivat tulosta, varainhoito teki ennätyksen",
+ "summary": "Vertailukelpoinen liikevoitto oli 22,5 miljoonaa euroa, kun vuotta aiemmin se oli 27,4. Kulut kasvoivat 46,5 miljoonaan ja henkivakuutusnetto laski 5,7 miljoonaan. Korkokate oli 31,9 miljoonaa. Hallinnoitavat varat nousivat ennätykseen, 18,2 miljardiin euroon.",
+ "figures": [
+  {"id":"profit","name":"Vertailukelpoinen liikevoitto","kind":"profit","unit":"milj. €","now":22.5,"prev":27.4},
+  {"id":"nii","name":"Korkokate","kind":"income","unit":"milj. €","now":31.9,"prev":34.0},
+  {"id":"fees","name":"Nettopalkkiotuotot","kind":"income","unit":"milj. €","now":31.1,"prev":31.2},
+  {"id":"life","name":"Henkivakuutusnetto","kind":"income","unit":"milj. €","now":5.7,"prev":8.2},
+  {"id":"costs","name":"Vertailukelpoiset kulut","kind":"cost","unit":"milj. €","now":46.5,"prev":42.3},
+  {"id":"losses","name":"Luottotappiot","kind":"cost","unit":"milj. €","now":1.5,"prev":3.8},
+  {"id":"aum","name":"Hallinnoitavat varat","kind":"other","unit":"mrd. €","now":18.2,"prev":16.3}
+ ]
+}

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8">
+<title>Oulan hakemus Aktialle</title>
+<meta name="claude:search" content="Työhakemus verkkosivuna. Näyttää pankin osavuosikatsauksen tiivistelmän kaaviona ja kokeiltavan lukutarkistimen, joka merkitsee väärät luvut. Kertoo myös hakijan tekoälyprojekteista ja työkokemuksesta. Vaaleanpunainen, sanomalehden grafiikkaa muistuttava ulkoasu.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#fbeae4);--teal:light-dark(#0d7680,#4fb9c2);--red:light-dark(#990f3d,#ff7a9f);--soft:light-dark(#f7cfc4,#33251f);--deep:#0b4f56}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Libre Franklin",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,68px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+h1,h2,h3{line-height:1.08;font-weight:800;margin:0 0 .5em;text-wrap:balance}h1{font-size:clamp(32px,5.6vw,52px)}h2{font-size:clamp(26px,3.6vw,38px)}h3{font-size:20px}
+p{margin:0 0 1em;max-width:66ch}a{color:inherit;text-underline-offset:3px}small{font-size:14px}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:clamp(24px,5vw,64px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.w{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.4em;gap:12px;align-items:center;padding:5px 0}
+.w i{display:block;position:relative;height:30px}.w b{position:absolute;inset-block:0;background:var(--ink);min-width:3px}
+.w.up b{background:var(--teal)}.w.down b{background:var(--red)}.w span:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.w.sum{font-weight:800}@media(max-width:600px){.w{grid-template-columns:7.6em minmax(0,1fr) 3em;gap:8px;font-size:15px;line-height:1.2}}
+.chart{margin-top:clamp(20px,3vw,36px);border-top:3px solid var(--ink);padding-top:18px}
+</style>
+<header class="band"><div class="in">
+<h1>Hakemus, joka lukee osavuosikatsauksen</h1>
+<p>Olen Oula Muuraiskangas ja haen AktiaSummer 2027 -paikkaa, ensisijaisesti Junior AI Specialistiksi. Kerron mieluummin esimerkillä: tässä on Aktian oma katsaus, jonka luvut koodi tarkistaa ennen julkaisua.</p>
+<section class="chart"><h2 id="head">Aktian viimeisin katsaus</h2>
+<p id="lead">Näin vertailukelpoinen liikevoitto muuttui vuodessa, miljoonaa euroa.</p>
+<div id="fall"></div>
+<p style="margin-top:14px"><small id="src"></small></p></section>
+</div></header>
+
+<style>
+.dark{background:var(--deep);color:#fff}
+textarea{width:100%;min-height:215px;font:inherit;padding:16px;border:0;border-radius:4px;background:#fff;color:#1a1817;resize:vertical}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}button{font:600 16px "Libre Franklin",Arial,sans-serif;min-height:44px;padding:8px 18px;border:2px solid #fff;border-radius:4px;background:none;color:#fff;cursor:pointer}button.p{background:#fff;color:#0b4f56}
+#out{list-style:none;margin:0;padding:0}#out li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #ffffff40}#out .bad{background:#fff;color:#990f3d;font-weight:600;padding-inline:12px}
+#verdict{font-size:22px;font-weight:800;line-height:1.25}
+.dark :focus-visible{outline-color:#ffb8a6}
+</style>
+<section class="band dark"><div class="in"><h2>Yritä huijata tarkistinta</h2>
+<p>Tekoäly voi kirjoittaa sujuvasti väärän luvun. Muuta tekstistä mitä tahansa lukua, niin näet, päästäisikö tarkistin sen läpi.</p>
+<div class="two"><div><label for="txt"><b>Tiivistelmä</b></label><textarea id="txt" spellcheck="false" style="margin-top:8px"></textarea>
+<div class="btns"><button class="p" id="err">Lisää virhe</button><button id="reset">Palauta</button></div></div>
+<div aria-live="polite"><p id="verdict"></p><ul id="out"></ul></div></div>
+<p style="margin:28px 0 0">Tarkistin ei huomaa, jos oikea luku on väärän asian kohdalla. Siksi viimeisen lukukerran tekee ihminen.</p>
+</div></section>
+
+<style>
+ol.s{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:4px}
+ol.s li{background:var(--soft);padding:20px}ol.s li.k{background:var(--red);color:light-dark(#fff,#1c1512)}ol.s p{margin:0;font-size:16px}
+</style>
+<section class="band"><div class="in"><h2>Putki hakee, lukee, tarkistaa ja päivittää</h2>
+<p>Sivun luvut tulevat yhdestä datatiedostosta. Python-skripti on rakennettu päivittämään sen, kun uusi katsaus ilmestyy.</p>
+<ol class="s"><li><h3>Hae</h3><p>Skripti etsii uusimman katsauksen ja lataa pdf:n.</p></li>
+<li><h3>Lue</h3><p>Claude poimii seitsemän tunnuslukua ja lainaa kohdan, josta kukin löytyi.</p></li>
+<li class="k"><h3>Tarkista</h3><p>Koodi etsii lainaukset pdf:stä. Yksikin virhe pysäyttää julkaisun.</p></li>
+<li><h3>Päivitä</h3><p>Hyväksytty data vaihtuu sivulle, ja kaavio piirtyy uudestaan.</p></li></ol>
+<p style="margin:20px 0 0"><small id="mode"></small></p></div></section>
+
+<style>
+.jobs{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}.job{border-top:3px solid var(--ink);padding-top:16px}.job p{margin:0}
+</style>
+<section class="band" style="background:var(--soft)"><div class="in"><h2>Mitä olen rakentanut tekoälyllä</h2>
+<div class="two jobs" style="margin-top:28px">
+<div class="job"><h3>MM-kisojen veikkaussivu</h3><p>Kaveriporukan yksityinen sivu kesällä 2026. Agentit hakivat ottelutulokset ja päivittivät pisteet. Tutkija-, kirjoittaja- ja suunnittelija-agentti tekivät joka päivä uutisen.</p></div>
+<div class="job"><h3>Oma tietopankki</h3><p>Obsidianin ympärille rakennettu järjestelmä, joka huomaa uudet tiedostot itse, kerää artikkeleita ja hakee videoiden tekstit muistiinpanoiksi.</p></div>
+<div class="job"><h3>Tämä hakemus</h3><p>Tein sivun ja putken yhdessä Clauden kanssa. Kerron haastattelussa mielelläni, miten työ jakautui.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in two"><div><h2>Kuka olen</h2>
+<p>Opiskelen ympäristötaloustiedettä Helsingin yliopistossa ja olen ensimmäisen vuoden opiskelija. Minua kiinnostavat vihreä rahoitus, päästökauppa ja se, miten tekoäly saadaan oikeaan käyttöön.</p>
+<p>Olen työskennellyt vuodesta 2022 ravintola Kivassa ja Kliffassa Porvoossa, nykyään myös vuorovastaavana. Siellä olen oppinut kantamaan vastuuta kiireessä ja selittämään asiat niin, että muutkin pääsevät mukaan. Varusmiespalveluksen tein sotilaspoliisina.</p>
+<p><b>Milloin voin aloittaa.</b> Keväällä osa-aikaisesti opintojen ohella ja vapun jälkeen kokoaikaisesti.</p></div>
+<div><h2>Mitä toisin Aktiaan</h2>
+<p><b>Kokeilen nopeasti.</b> Teen ideasta toimivan version, jota voi arvioida.</p>
+<p><b>Tarkistan.</b> Pankissa väärä luku on pahempi kuin puuttuva luku.</p>
+<p><b>Autan muita alkuun.</b> Uudesta työkalusta on hyötyä vasta, kun työkaverikin käyttää sitä.</p></div></div></section>
+
+<footer class="band dark"><div class="in"><h2>Jutellaanko?</h2><p>Näytän mielelläni, miten putki toimii. Yhteystietoni ovat CV:ssä.</p>
+<p style="margin:0"><small>Tämä on Oula Muuraiskankaan oma työhakemus, ei Aktian julkaisu eikä sijoitussuositus.</small></p></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),f1=n=>n.toFixed(1).replace('.',','),r1=n=>Math.round(n*10)/10;
+const NUM=/(?<![\w,./])\d+(?:[ \u00a0]\d{3})*(?:,\d+)?(?![\w/])/g;
+let D,saved=null;
+const row=(name,cls,from,to,max,label)=>{const e=document.createElement('div');e.className='w '+cls;const a=document.createElement('span'),t=document.createElement('i'),b=document.createElement('b'),v=document.createElement('span');a.textContent=name;v.textContent=label;b.style.left=Math.min(from,to)/max*100+'%';b.style.width=Math.abs(to-from)/max*100+'%';t.append(b);e.append(a,t,v);return e};
+function fall(){const p=D.figures.find(f=>f.kind==='profit'),steps=D.figures.filter(f=>f.kind==='income'||f.kind==='cost').map(f=>[f.name,r1(f.kind==='income'?f.now-f.prev:f.prev-f.now)]);
+ const rest=r1(p.now-p.prev-steps.reduce((s,x)=>s+x[1],0));if(rest)steps.push(['Muut erät',rest]);
+ let c=p.prev,hi=Math.max(p.prev,p.now);for(const s of steps){c+=s[1];hi=Math.max(hi,c)}
+ c=p.prev;const out=[row(D.previous,'sum',0,p.prev,hi,f1(p.prev))];
+ for(const [n,d] of steps){out.push(row(n,d<0?'down':'up',c,c+d,hi,(d<0?'−':'+')+f1(Math.abs(d))));c+=d}
+ out.push(row(D.period,'sum',0,p.now,hi,f1(p.now)));$('fall').replaceChildren(...out)}
+function check(){const ok=new Map();for(const f of D.figures){ok.set(f.now,f.name+' '+D.period);if(!ok.has(f.prev))ok.set(f.prev,f.name+' '+D.previous)}
+ let bad=0;const items=($('txt').value.match(NUM)||[]).map(s=>[s,parseFloat(s.replace(/[ \u00a0]/g,'').replace(',','.'))]).filter(([,n])=>n<2000||n>2100).map(([s,n])=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span'),hit=ok.get(n);a.textContent=s;b.textContent=hit||'Ei löydy raportin luvuista';b.style.textAlign='right';if(!hit){li.className='bad';bad++}li.append(a,b);return li});
+ $('out').replaceChildren(...items);$('verdict').textContent=!items.length?'Tekstissä ei ole lukuja.':bad?`Pysäytetty: ${bad} ${bad>1?'lukua':'luku'} ei täsmää`:'Läpi: kaikki luvut löytyvät raportista'}
+$('txt').addEventListener('input',check);
+$('reset').addEventListener('click',()=>{$('txt').value=D.summary;check()});
+$('err').addEventListener('click',()=>{const p=D.figures.find(f=>f.kind==='profit');$('txt').value=D.summary.replace(f1(p.now),f1(p.now+3.7));check()});
+window.claude?.hot?.snapshot?.(()=>({t:$('txt').value}));
+window.claude?.hot?.ready?.(d=>{saved=d?.t??null;if(D&&saved!==null){$('txt').value=saved;check()}});
+fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;$('head').textContent=d.headline;
+ $('lead').textContent=`Näin vertailukelpoinen liikevoitto muuttui: ${d.previous} ja ${d.period}, miljoonaa euroa.`;
+ const s=$('src');s.textContent='Lähde: ';if(/^https:\/\/www\.aktia\.com\//.test(d.source)){const a=document.createElement('a');a.href=d.source;a.textContent='Aktian katsaus '+d.published;s.append(a)}s.append('. Muutokset ja muut erät on laskettu katsauksen luvuista.');
+ $('mode').textContent=d.mode==='auto'?`Putki päivitti luvut ${d.checked}.`:`Nykyiset luvut on poimittu tekoälyllä ja verrattu pörssitiedotteeseen ${d.checked}. Ajastettu päivitys ei ole vielä käytössä.`;
+ fall();$('txt').value=saved??d.summary;check()}).catch(()=>{$('lead').textContent='Lukujen lataus ei onnistunut. Päivitä sivu.'});
+}
+</script></body></html>

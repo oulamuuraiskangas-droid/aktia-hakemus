@@ -1,0 +1,29 @@
+name: Päivitä katsaus
+on:
+  schedule:
+    - cron: "17 9 * * 1-5"   # arkisin; ei tee mitään, jos uutta raporttia ei ole
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Aja, vaikka raportti on jo käsitelty
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  paivita:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python putki.py ${{ inputs.force && '--force' || '' }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AKTIA_LISTING: ${{ vars.AKTIA_LISTING || 'https://www.aktia.com/fi/sijoittajat/raportit-ja-esitykset' }}
+      - run: |
+          git config user.name "putki"
+          git config user.email "actions@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || (git commit -m "Uusi katsaus" && git push)
