@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="fi"><head><meta charset="utf-8">
 <title>Oulan hakemus Aktialle</title>
-<meta name="claude:search" content="Työhakemus verkkosivuna. Näyttää pankin osavuosikatsauksen tiivistelmän kaaviona ja kokeiltavan lukutarkistimen, joka merkitsee väärät luvut. Kertoo myös hakijan tekoälyprojekteista ja työkokemuksesta. Vaaleanpunainen, sanomalehden grafiikkaa muistuttava ulkoasu.">
+<meta name="claude:search" content="Työhakemus verkkosivuna. Näyttää pankin osavuosikatsauksen tiivistelmän kaaviona ja kokeiltavan lukutarkistimen, joka merkitsee väärät luvut. Kertoo myös hakijan tekoälyprojekteista ja työkokemuksesta. Mustavalkoinen ulkoasu, jossa on kirkkaanvihreä korostusväri.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#fbeae4);--teal:light-dark(#0d7680,#4fb9c2);--red:light-dark(#990f3d,#ff7a9f);--soft:light-dark(#f7cfc4,#33251f);--deep:#0b4f56}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#111,#f5f5f5);--teal:#0aff73;--red:light-dark(#8c8c8c,#8c8c8c);--soft:light-dark(#efefef,#242424);--deep:#000}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Libre Franklin",Arial,sans-serif;overflow-x:clip}
 .band{padding:clamp(32px,5vw,68px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
 h1,h2,h3{line-height:1.08;font-weight:800;margin:0 0 .5em;text-wrap:balance}h1{font-size:clamp(32px,5.6vw,52px)}h2{font-size:clamp(26px,3.6vw,38px)}h3{font-size:20px}
 p{margin:0 0 1em;max-width:66ch}a{color:inherit;text-underline-offset:3px}small{font-size:14px}
-:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:clamp(24px,5vw,64px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -35,10 +35,10 @@ p{margin:0 0 1em;max-width:66ch}a{color:inherit;text-underline-offset:3px}small{
 <style>
 .dark{background:var(--deep);color:#fff}
 textarea{width:100%;min-height:215px;font:inherit;padding:16px;border:0;border-radius:4px;background:#fff;color:#1a1817;resize:vertical}
-.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}button{font:600 16px "Libre Franklin",Arial,sans-serif;min-height:44px;padding:8px 18px;border:2px solid #fff;border-radius:4px;background:none;color:#fff;cursor:pointer}button.p{background:#fff;color:#0b4f56}
-#out{list-style:none;margin:0;padding:0}#out li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #ffffff40}#out .bad{background:#fff;color:#990f3d;font-weight:600;padding-inline:12px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}button{font:600 16px "Libre Franklin",Arial,sans-serif;min-height:44px;padding:8px 18px;border:2px solid #fff;border-radius:4px;background:none;color:#fff;cursor:pointer}button.p{background:#0aff73;border-color:#0aff73;color:#000}
+#out{list-style:none;margin:0;padding:0}#out li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #ffffff40}#out .bad{background:#fff;color:#b00020;font-weight:600;padding-inline:12px}
 #verdict{font-size:22px;font-weight:800;line-height:1.25}
-.dark :focus-visible{outline-color:#ffb8a6}
+.dark :focus-visible{outline-color:#0aff73}
 </style>
 <section class="band dark"><div class="in"><h2>Yritä huijata tarkistinta</h2>
 <p>Tekoäly voi kirjoittaa sujuvasti väärän luvun. Muuta tekstistä mitä tahansa lukua, niin näet, päästäisikö tarkistin sen läpi.</p>
@@ -50,7 +50,7 @@ textarea{width:100%;min-height:215px;font:inherit;padding:16px;border:0;border-r
 
 <style>
 ol.s{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:4px}
-ol.s li{background:var(--soft);padding:20px}ol.s li.k{background:var(--red);color:light-dark(#fff,#1c1512)}ol.s p{margin:0;font-size:16px}
+ol.s li{background:var(--soft);padding:20px}ol.s li.k{background:#0aff73;color:#000}ol.s p{margin:0;font-size:16px}
 </style>
 <section class="band"><div class="in"><h2>Putki hakee, lukee, tarkistaa ja päivittää</h2>
 <p>Sivun luvut tulevat yhdestä datatiedostosta. Python-skripti on rakennettu päivittämään sen, kun uusi katsaus ilmestyy.</p>
