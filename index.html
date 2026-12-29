@@ -98,7 +98,11 @@ function check(){const ok=new Map();for(const f of D.figures){ok.set(f.now,f.nam
  $('out').replaceChildren(...items);$('verdict').textContent=!items.length?'Tekstissä ei ole lukuja.':bad?`Pysäytetty: ${bad} ${bad>1?'lukua':'luku'} ei täsmää`:'Läpi: kaikki luvut löytyvät raportista'}
 $('txt').addEventListener('input',check);
 $('reset').addEventListener('click',()=>{$('txt').value=D.summary;check()});
-$('err').addEventListener('click',()=>{const p=D.figures.find(f=>f.kind==='profit');$('txt').value=D.summary.replace(f1(p.now),f1(p.now+3.7));check()});
+let last=-1;
+$('err').addEventListener('click',()=>{const t=D.summary,ok=new Set(D.figures.flatMap(f=>[f.now,f.prev])),hits=[...t.matchAll(NUM)].filter(m=>m[0].includes(','));if(!hits.length)return;
+ let i;do{i=Math.floor(Math.random()*hits.length)}while(i===last&&hits.length>1);last=i;
+ const m=hits[i],n=parseFloat(m[0].replace(/[ \u00a0]/g,'').replace(',','.'));let w;do{w=r1(n*(1.05+Math.random()*.3)+.1)}while(ok.has(w));
+ $('txt').value=t.slice(0,m.index)+f1(w)+t.slice(m.index+m[0].length);check()});
 window.claude?.hot?.snapshot?.(()=>({t:$('txt').value}));
 window.claude?.hot?.ready?.(d=>{saved=d?.t??null;if(D&&saved!==null){$('txt').value=saved;check()}});
 fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;$('head').textContent=d.headline;
